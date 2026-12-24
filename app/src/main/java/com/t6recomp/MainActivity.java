@@ -22,12 +22,19 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 16, 32, 16);
         root.setBackgroundColor(0xFF0B0B0B);
-        Button pick = new Button(this), share = new Button(this), runtime = new Button(this);
+        Button pick = new Button(this), share = new Button(this), runtime = new Button(this), download = new Button(this);
         EditText runtimePackage = new EditText(this);
         runtimePackage.setSingleLine(true);
         runtimePackage.setHint("Installed Winlator package (exact ID)");
         runtimePackage.setText(getPreferences(0).getString("runtimePackage", ""));
         runtime.setText("Open installed Winlator (external)");
+        download.setText("Get official Winlator installer");
+        download.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/brunodev85/winlator/releases"));
+            try { startActivity(i); } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "No browser available", Toast.LENGTH_LONG).show();
+            }
+        });
         runtime.setOnClickListener(v -> {
             String pkg = runtimePackage.getText().toString().trim();
             if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")) {
@@ -50,7 +57,7 @@ public class MainActivity extends Activity {
         out.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(out);
-        root.addView(pick); root.addView(share); root.addView(runtimePackage); root.addView(runtime); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(pick); root.addView(share); root.addView(runtimePackage); root.addView(download); root.addView(runtime); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         device = probe();
         String saved = getPreferences(0).getString("tree", null);
