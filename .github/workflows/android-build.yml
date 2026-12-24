@@ -26,32 +26,28 @@ jobs:
           fi
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build T6Recomp launcher
-        shell: bash
-        run: gradle :app:assembleDebug --stacktrace 2>&1 | tee t6-build.log
-
-      - name: Build upstream Winlator runtime reference
+      - name: Build single integrated T6Recomp APK
         shell: bash
         run: |
           set -o pipefail
           test -f vendor/winlator-app/app/src/main/cpp/CMakeLists.txt
-          gradle -p vendor/winlator-app :app:assembleDebug --stacktrace 2>&1 | tee winlator-build.log
+          gradle :app:assembleDebug --stacktrace 2>&1 | tee build.log
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/T6Recomp-debug.apk
 
-      - name: Upload build outputs
+      - name: Upload T6Recomp APK and build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: t6recomp-runtime-validation
+          name: T6Recomp-debug
           if-no-files-found: warn
           path: |
-            app/build/outputs/apk/debug/*.apk
-            vendor/winlator-app/app/build/outputs/apk/debug/*.apk
-            t6-build.log
-            winlator-build.log
+            dist/T6Recomp-debug.apk
+            build.log
