@@ -12,7 +12,7 @@ def skip_quoted(src, i):
     quote = src[i]
     i += 1
     while i < len(src):
-        if src[i] == "\\\\":
+        if src[i] == "\\":
             i += 2
         elif src[i] == quote:
             return i + 1
@@ -28,7 +28,7 @@ def matching_brace(src, start):
         c = src[i]
         n = src[i + 1] if i + 1 < len(src) else ""
         if state == "line":
-            if c == "\\n": state = "code"
+            if c == "\n": state = "code"
             i += 1; continue
         if state == "block":
             if c == "*" and n == "/": state = "code"; i += 2
@@ -36,7 +36,7 @@ def matching_brace(src, start):
             continue
         if state == "string" or state == "char":
             q = '"' if state == "string" else "'"
-            if c == "\\\\": i += 2; continue
+            if c == "\\": i += 2; continue
             if c == q: state = "code"
             i += 1; continue
         if c == "/" and n == "/": state = "line"; i += 2; continue
@@ -53,7 +53,7 @@ def matching_brace(src, start):
 
 def find_switches(src):
     found = []
-    pat = re.compile(r"\\bswitch\\s*\\(")
+    pat = re.compile(r"\bswitch\s*\(")
     pos = 0
     while True:
         m = pat.search(src, pos)
@@ -66,11 +66,11 @@ def find_switches(src):
             n = src[p + 1] if p + 1 < len(src) else ""
             if state in ("string", "char"):
                 q = '"' if state == "string" else "'"
-                if c == "\\\\": p += 2; continue
+                if c == "\\": p += 2; continue
                 if c == q: state = "code"
                 p += 1; continue
             if state == "line":
-                if c == "\\n": state = "code"
+                if c == "\n": state = "code"
                 p += 1; continue
             if state == "block":
                 if c == "*" and n == "/": state = "code"; p += 2
@@ -91,7 +91,7 @@ def find_switches(src):
             pos = p; continue
         end = matching_brace(src, b)
         body = src[b+1:end]
-        if re.search(r"(?m)^\\s*case\\s+R\\.id\\.[A-Za-z0-9_]+\\s*:", body):
+        if re.search(r"(?m)^\s*case\s+R\.id\.[A-Za-z0-9_]+\s*:", body):
             found.append((m.start(), end+1, expr, body))
         pos = end + 1
     return found
@@ -105,7 +105,7 @@ def top_level_labels(body):
     offset = 0
     for line in lines:
         if depth == 0:
-            m = re.match(r"^[ \\t]*(case\\s+([^:\\n]+)|default)\\s*:\\s*(?:\\n)?$", line)
+            m = re.match(r"^[ \t]*(case\s+([^:\n]+)|default)\s*:\s*(?:\n)?$", line)
             if m:
                 labels.append((offset, offset + len(line), m.group(2).strip() if m.group(2) else None))
         i = 0
@@ -113,7 +113,7 @@ def top_level_labels(body):
             c = line[i]
             n = line[i+1] if i+1 < len(line) else ""
             if state == "line":
-                if c == "\\n": state = "code"
+                if c == "\n": state = "code"
                 i += 1; continue
             if state == "block":
                 if c == "*" and n == "/": state = "code"; i += 2
@@ -121,7 +121,7 @@ def top_level_labels(body):
                 continue
             if state in ("string", "char"):
                 q = '"' if state == "string" else "'"
-                if c == "\\\\": i += 2; continue
+                if c == "\\": i += 2; continue
                 if c == q: state = "code"
                 i += 1; continue
             if c == "/" and n == "/": state = "line"; i += 2; continue
@@ -139,7 +139,7 @@ def remove_switch_breaks(body):
     depth = 0
     state = "code"
     for line in body.splitlines(True):
-        if depth == 0 and re.match(r"^[ \\t]*break\\s*;\\s*(?://.*)?$", line):
+        if depth == 0 and re.match(r"^[ \t]*break\s*;\s*(?://.*)?$", line):
             continue
         out.append(line)
         i = 0
@@ -147,7 +147,7 @@ def remove_switch_breaks(body):
             c = line[i]
             n = line[i+1] if i+1 < len(line) else ""
             if state == "line":
-                if c == "\\n": state = "code"
+                if c == "\n": state = "code"
                 i += 1; continue
             if state == "block":
                 if c == "*" and n == "/": state = "code"; i += 2
@@ -155,7 +155,7 @@ def remove_switch_breaks(body):
                 continue
             if state in ("string", "char"):
                 q = '"' if state == "string" else "'"
-                if c == "\\\\": i += 2; continue
+                if c == "\\": i += 2; continue
                 if c == q: state = "code"
                 i += 1; continue
             if c == "/" and n == "/": state = "line"; i += 2; continue
@@ -181,19 +181,19 @@ def transform_switch(expr, body, serial):
         else:
             groups.append({"labels": [label], "body": segment})
     name = f"__winlatorResourceId{serial}"
-    out = [ "{\\n", f"    final int {name} = {expr};\\n" ]
+    out = [ "{\n", f"    final int {name} = {expr};\n" ]
     first = True
     for group in groups:
         conds = [f"{name} == {x}" for x in group["labels"] if x]
         cleaned = remove_switch_breaks(group["body"])
         if conds:
-            out.append(("    if (" if first else "    else if (") + " || ".join(conds) + ") {\\n")
+            out.append(("    if (" if first else "    else if (") + " || ".join(conds) + ") {\n")
             first = False
         else:
-            out.append("    else {\\n")
+            out.append("    else {\n")
             first = False
         out.append(cleaned)
-        out.append("    }\\n")
+        out.append("    }\n")
     out.append("}")
     return "".join(out)
 
@@ -213,8 +213,8 @@ for path in ROOT.rglob("*.java"):
 attrs = ROOT / "res/values/attrs.xml"
 xml = attrs.read_text(encoding="utf-8")
 for name in ("colorPrimarySurface", "colorAccent", "colorError"):
-    if not re.search(r'<attr\\s+name=["\\']' + name + r'["\\']', xml):
-        xml = xml.replace("</resources>", f'    <attr name="{name}" format="color" />\\n</resources>')
+    if not re.search(r'<attr\s+name=["\']' + name + r'["\']', xml):
+        xml = xml.replace("</resources>", f'    <attr name="{name}" format="color" />\n</resources>')
 attrs.write_text(xml, encoding="utf-8")
 
 if changed < 8:
