@@ -22,7 +22,24 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 16, 32, 16);
         root.setBackgroundColor(0xFF0B0B0B);
-        Button pick = new Button(this), share = new Button(this);
+        Button pick = new Button(this), share = new Button(this), runtime = new Button(this);
+        EditText runtimePackage = new EditText(this);
+        runtimePackage.setSingleLine(true);
+        runtimePackage.setHint("Installed Winlator package (exact ID)");
+        runtimePackage.setText(getPreferences(0).getString("runtimePackage", ""));
+        runtime.setText("Open installed Winlator (external)");
+        runtime.setOnClickListener(v -> {
+            String pkg = runtimePackage.getText().toString().trim();
+            if (!pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")) {
+                Toast.makeText(this, "Enter the exact installed package ID", Toast.LENGTH_LONG).show(); return;
+            }
+            getPreferences(0).edit().putString("runtimePackage", pkg).apply();
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg);
+            try { startActivity(i); }
+            catch (ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this, "Runtime unavailable: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
         pick.setText("Select game folder");
         share.setText("Share report");
         pick.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 1));
@@ -33,7 +50,7 @@ public class MainActivity extends Activity {
         out.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(out);
-        root.addView(pick); root.addView(share); root.addView(scroll);
+        root.addView(pick); root.addView(share); root.addView(runtimePackage); root.addView(runtime); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         device = probe();
         String saved = getPreferences(0).getString("tree", null);
