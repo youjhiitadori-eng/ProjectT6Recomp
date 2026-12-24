@@ -10,6 +10,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Patch Winlator library resource-ID switches and theme attributes
+        run: python3 scripts/patch_winlator.py
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
