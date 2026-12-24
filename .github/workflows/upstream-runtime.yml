@@ -1,0 +1,26 @@
+name: Experimental upstream runtime build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;24.0.8215888' 'cmake;3.22.1'
+      - name: Build upstream debug runtime (separate APK)
+        working-directory: vendor/winlator-app
+        run: bash gradlew --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-runtime-debug
+          path: vendor/winlator-app/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
