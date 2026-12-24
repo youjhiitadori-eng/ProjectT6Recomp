@@ -206,8 +206,13 @@ public class MainActivity extends Activity {
         card.addView(action);
         if(enabled) {
             View.OnClickListener choose=v->{
-                Toast.makeText(this,title+" selected — game engine/runtime belum terhubung.",Toast.LENGTH_LONG).show();
-                showDiagnostics();
+                try {
+                    Intent runtime = new Intent(this, com.winlator.MainActivity.class);
+                    runtime.putExtra("t6recomp_mode", title);
+                    startActivity(runtime);
+                } catch (Exception e) {
+                    Toast.makeText(this,"Winlator runtime gagal dibuka: "+e.getMessage(),Toast.LENGTH_LONG).show();
+                }
             };
             card.setOnClickListener(choose); action.setOnClickListener(choose);
         } else {
