@@ -1,20 +1,57 @@
 name: android-build
 on: [push, workflow_dispatch]
+
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - shell: bash
-        run: gradle :app:assembleDebug --stacktrace 2>&1 | tee build.log
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Checkout T6Recomp and Winlator source
+        uses: actions/checkout@v4
         with:
-          name: phase0
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android native toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build T6Recomp launcher
+        shell: bash
+        run: gradle :app:assembleDebug --stacktrace 2>&1 | tee t6-build.log
+
+      - name: Build upstream Winlator runtime reference
+        shell: bash
+        run: |
+          set -o pipefail
+          test -f vendor/winlator-app/app/src/main/cpp/CMakeLists.txt
+          gradle -p vendor/winlator-app :app:assembleDebug --stacktrace 2>&1 | tee winlator-build.log
+
+      - name: Upload build outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t6recomp-runtime-validation
+          if-no-files-found: warn
           path: |
             app/build/outputs/apk/debug/*.apk
-            build.log
+            vendor/winlator-app/app/build/outputs/apk/debug/*.apk
+            t6-build.log
+            winlator-build.log
