@@ -3,14 +3,15 @@
       android:label="T6Recomp"
       android:icon="@drawable/ic_t6recomp"
       android:roundIcon="@drawable/ic_t6recomp"
-      android:theme="@android:style/Theme.Material.NoActionBar">
+      android:theme="@android:style/Theme.Material.NoActionBar"
+      tools:replace="android:label,android:icon,android:roundIcon">
     <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name="com.winlator.MainActivity" android:exported="false" tools:node="merge">
+    <activity android:name="com.winlator.MainActivity" android:exported="false" tools:node="merge" tools:replace="android:exported">
       <intent-filter tools:node="removeAll"/>
     </activity>
   </application>
