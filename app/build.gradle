@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.t6recomp'
-    compileSdk 34
-    defaultConfig { applicationId 'com.t6recomp'; minSdk 26; targetSdk 34; versionCode 1; versionName '0.4-phase0' }
+    compileSdk 35
+    defaultConfig { applicationId 'com.t6recomp'; minSdk 26; targetSdk 34; versionCode 1; versionName '0.5-runtime-integration' }
 }
+
+dependencies { implementation project(':winlatorRuntime') }
