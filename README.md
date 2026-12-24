@@ -1,29 +1,23 @@
 # ProjectT6Recomp
 
-Android launcher and runtime-integration workspace for the user's legally obtained Call of Duty: Black Ops II files.
+T6Recomp is an Android application shell for running the user's legally obtained Call of Duty: Black Ops II files through an embedded Winlator compatibility runtime.
 
-## Current state
+## Runtime integration status
 
-| Component | Status |
-|---|---|
-| T6Recomp Android launcher | Builds as a standalone APK |
-| Winlator source | Tracked as a Git submodule at `vendor/winlator-app` |
-| Winlator native runtime | CI validation build is configured; not yet merged into T6Recomp |
-| Single combined APK | Not yet implemented |
-| BO2 startup / gameplay | Not tested; do not treat the current launcher APK as playable |
+- The upstream Winlator Android source is tracked as a recursive Git submodule at `vendor/winlator-app`.
+- `winlator-runtime` adapts the upstream Android app module into an Android library module.
+- The main `app` module depends on `:winlatorRuntime`, so the intended output is **one APK** with application ID `com.t6recomp` and display name `T6Recomp`.
+- The upstream Winlator launcher intent is removed from the merged manifest; the T6Recomp UI remains the only launcher.
+- GitHub Actions now builds the integrated application and uploads `T6Recomp-debug.apk`.
 
-The GitHub Actions workflow checks out submodules recursively and builds both projects so native toolchain and upstream-source build problems are visible. It intentionally labels the two APK outputs as validation artifacts: the upstream Winlator APK is **not** the final T6Recomp APK.
+## Important test status
 
-## Why the merge is still a separate engineering step
-
-Winlator is a complete Android application, not a Gradle library dependency. Its app module owns an application ID, launcher activity, services, provider authority, resources, root filesystem installer, and native CMake targets. Combining it into the T6Recomp application requires converting/adapting that app module and merging its manifest/resources/native build without retaining a second launcher identity. The upstream source is LGPL-2.1; preserve notices and provide corresponding source and license materials when redistributing modified binaries.
+The integration code is in place, but the merged APK is **not yet verified**. The earlier integration build failed because AndroidX was disabled; `gradle.properties` now enables AndroidX and Jetifier. The current Actions run must complete before calling the integrated APK build-successful. Even a successful build does not prove BO2 starts or runs acceptably on a phone. Game startup, controls, graphics, audio, and performance still require on-device testing.
 
 ## Build
 
-GitHub Actions: run **android-build**. It produces a validation artifact containing the T6Recomp launcher APK, the separately built upstream Winlator reference APK, and build logs.
+GitHub Actions: open **Actions → android-build** and download the `T6Recomp-debug` artifact.
 
-Local launcher build: `gradle :app:assembleDebug`.
+Local: JDK 17, Android SDK 35, NDK 24.0.8215888, CMake 3.22.1, Gradle 8.7; run `gradle :app:assembleDebug`.
 
-Local upstream source build after initializing submodules: `gradle -p vendor/winlator-app :app:assembleDebug`.
-
-Game files are not included. BO2 compatibility and performance on a given device must be tested separately.
+Game files are not included. Preserve the upstream Winlator LGPL-2.1 notices and corresponding-source obligations when distributing modified builds.
